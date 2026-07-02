@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PRODUCCIÓN Y GESTIÓN S.A.S. - Sistema SIG</title>
+    <!-- Tailwind CSS para el diseño responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome para los Iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght=300;400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            .print-area {
+                display: block !important;
+                background: white !important;
+                color: black !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800 flex flex-col">
+
+    <!-- NOTIFICACIÓN TOAST PERSONALIZADA -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-5 py-3.5 rounded-xl shadow-2xl flex items-center gap-3 border border-slate-700">
+        <span id="toast-icon" class="text-emerald-400"><i class="fa-solid fa-circle-check text-lg"></i></span>
+        <p id="toast-message" class="text-sm font-medium"></p>
+    </div>
+
+    <!-- Navegación Superior -->
+    <header class="bg-slate-900 text-white shadow-md no-print">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <!-- Logo Corporativo de PRODUCCIÓN Y GESTIÓN S.A.S. -->
+                <div class="bg-blue-600 p-2.5 rounded-lg flex items-center justify-center text-white shadow-inner">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight">PRODUCCIÓN Y GESTIÓN S.A.S.</h1>
+                    <p class="text-xs text-slate-400 font-medium">Sistema de Gestión de Mantenimiento (SIG)</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <!-- Botón Conectar Base de Datos Cloud -->
+                <button onclick="openDatabaseConfigModal()" class="bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-semibold px-3 py-2 rounded-lg border border-slate-700 transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-cloud"></i>
+                    <span>Conectar Nube</span>
+                </button>
+                <span id="db-status-badge" class="text-xs bg-amber-500/10 text-amber-400 px-2.5 py-1 rounded-full border border-amber-500/20 flex items-center gap-1.5 font-semibold">
+                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    Modo Local
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido Principal (Web) -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 no-print">
+        
+        <!-- Pestañas de Navegación del Sistema -->
+        <div class="flex flex-wrap border-b border-slate-200 mb-6 bg-white p-1 rounded-lg shadow-sm gap-1 sm:gap-0">
+            <button onclick="switchTab('form-tab')" id="btn-form-tab" class="flex-1 min-w-[150px] py-3 px-4 rounded-md font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 bg-blue-600 text-white shadow-sm">
+                <i class="fa-solid fa-file-signature text-base"></i>
+                Nueva Solicitud (OT)
+            </button>
+            <button onclick="switchTab('sheet-tab')" id="btn-sheet-tab" class="flex-1 min-w-[150px] py-3 px-4 rounded-md font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-slate-50">
+                <i class="fa-solid fa-table-list text-base"></i>
+                Hoja de Cálculo / Asignación
+                <span id="pending-badge" class="ml-1 bg-amber-500 text-white text-xs px-2 py-0.5 rounded-full font-bold hidden">0</span>
+            </button>
+            <button onclick="switchTab('tech-tab')" id="btn-tech-tab" class="flex-1 min-w-[150px] py-3 px-4 rounded-md font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-slate-50">
+                <i class="fa-solid fa-user-gear text-base"></i>
+                Gestión de Técnicos
+            </button>
+            <button onclick="switchTab('maint-type-tab')" id="btn-maint-type-tab" class="flex-1 min-w-[150px] py-3 px-4 rounded-md font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-slate-50">
+                <i class="fa-solid fa-sliders text-base"></i>
+                Tipos de Mantenimiento
+            </button>
+        </div>
+
+        <!-- INDICADOR DE ESTADO EN CARGA DE DATOS -->
+        <div id="db-connecting-loader" class="hidden flex-col items-center justify-center py-10">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-2"></div>
+            <p class="text-slate-500 text-xs">Validando conexión con base de datos...</p>
+        </div>
+
+        <!-- ==================== PESTAÑA: FORMULARIO DE SOLICITUD ==================== -->
+        <section id="form-tab" class="space-y-6 animate-fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <!-- Columna Izquierda: El Formulario Corporativo Oficial -->
+                <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    
+                    <!-- Encabezado Estilo Documento de Calidad ISO -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 border-b border-slate-200 bg-slate-50 text-xs text-slate-500 font-medium">
+                        <!-- Logo de Producción y Gestión S.A.S. -->
+                        <div class="p-4 flex items-center justify-center md:border-r border-slate-200 bg-white">
+                            <div class="flex items-center gap-2">
+                                <div class="bg-blue-600 text-white p-2 rounded-lg flex items-center justify-center shadow-md">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
+                                    </svg>
+                                </div>
+                                <div class="text-left leading-tight">
+                                    <div class="text-slate-900 font-extrabold text-[10px] uppercase tracking-wider">Producción y</div>
+                                    <div class="text-blue-600 font-black text-xs uppercase tracking-wider">Gestión S.A.S.</div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Título Solicitado: Solicitud de Trabajo -->
+                        <div class="p-4 md:col-span-2 flex flex-col justify-center items-center text-center border-b md:border-b-0 md:border-r border-slate-200 py-3">
+                            <h2 class="text-base font-black text-slate-800 uppercase tracking-wide">SOLICITUD DE TRABAJO</h2>
+                            <span class="text-[9px] text-slate-400 font-semibold tracking-wider mt-1 uppercase">Sistema Integrado de Gestión (SIG)</span>
+                        </div>
+                        <!-- Código SIG con su respectivo código de barras -->
+                        <div class="p-3 flex flex-col justify-center items-center bg-slate-50 space-y-1 text-center">
+                            <div>
+                                <strong class="text-slate-500 text-[9px] uppercase block">Código SIG:</strong>
+                                <span class="text-slate-800 font-mono font-bold block text-xs tracking-tight">1105010500105-5</span>
+                            </div>
+                            <!-- Código de Barras Dinámico para el SIG -->
+                            <div class="bg-white p-1 rounded border border-slate-200 shadow-sm">
+                                <div id="sig-barcode-container" class="w-32 h-7 flex items-center justify-center">
+                                    <!-- Cargado por JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Formulario de Entrada de Datos -->
+                    <form id="maintenance-form" onsubmit="handleFormSubmit(event)" class="p-6 space-y-6">
+                        
+                        <!-- Consecutivo y Código de Barras Dinámico -->
+                        <div class="bg-gradient-to-r from-blue-50 to-slate-50 p-4 rounded-xl border border-blue-100 flex flex-col md:flex-row justify-between items-center gap-4">
+                            <div class="space-y-1 text-center md:text-left">
+                                <span class="text-xs font-semibold text-blue-600 uppercase tracking-wider">Identificador único de orden</span>
+                                <div class="text-2xl font-black text-slate-900 tracking-tight" id="lbl-consecutive">OT-2026-0001</div>
+                                <p class="text-[11px] text-slate-500">Consecutivo automático basado en el año en curso</p>
+                            </div>
+                            <!-- Contenedor del Código de Barras SVG -->
+                            <div class="bg-white p-3 rounded-lg border border-slate-200 shadow-sm flex flex-col items-center">
+                                <div id="barcode-container" class="w-48 h-12 flex items-center justify-center">
+                                    <!-- El código de barras dinámico en SVG se carga aquí -->
+                                </div>
+                                <span id="barcode-num" class="text-[10px] font-mono font-bold tracking-[0.25em] text-slate-600 mt-1">OT20260001</span>
+                            </div>
+                        </div>
+
+                        <!-- Bloque 1: Datos de la Solicitud -->
+                        <div class="space-y-4">
+                            <h3 class="text-xs font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100 pb-1.5">1. Información del Solicitante</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Área Solicitante <span class="text-red-500">*</span></label>
+                                    <select required id="form-area" class="w-full rounded-lg border-slate-300 shadow-sm bg-white border p-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all outline-none">
+                                        <option value="" disabled selected>Seleccione el área origen...</option>
+                                        <option value="Logística - Materias Primas">Logística - Materias Primas (Kilos)</option>
+                                        <option value="Logística - Material de Empaque">Logística - Material de Empaque (Unidades)</option>
+                                        <option value="Logística - Producto Terminado">Logística - Producto Terminado (Unidades)</option>
+                                        <option value="Aseguramiento de Calidad">Aseguramiento de Calidad (SIG)</option>
+                                        <option value="Producción y Coproducción">Producción y Coproducción</option>
+                                        <option value="Oficinas Administrativas">Oficinas Administrativas</option>
+                                        <option value="Infraestructura / Planta Física">Infraestructura y Zonas Comunes</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Nombre de quien Reporta <span class="text-red-500">*</span></label>
+                                    <div class="relative">
+                                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                                            <i class="fa-solid fa-user text-xs"></i>
+                                        </span>
+                                        <input required type="text" id="form-reporter" placeholder="Ej. Andres Rodriguez" class="w-full rounded-lg border-slate-300 shadow-sm border p-2.5 pl-9 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all outline-none">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bloque 2: Detalles del Trabajo Requerido -->
+                        <div class="space-y-4">
+                            <h3 class="text-xs font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100 pb-1.5">2. Especificaciones de la Falla / Requerimiento</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Tipo de Mantenimiento <span class="text-red-500">*</span></label>
+                                    <select required id="form-maint-type" class="w-full rounded-lg border-slate-300 shadow-sm bg-white border p-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all outline-none">
+                                        <!-- Se carga dinámicamente -->
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Nivel de Criticidad <span class="text-red-500">*</span></label>
+                                    <select required id="form-criticality" class="w-full rounded-lg border-slate-300 shadow-sm bg-white border p-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all outline-none">
+                                        <option value="" disabled selected>Seleccione...</option>
+                                        <option value="Alta">Alta (Para Operación)</option>
+                                        <option value="Media">Media (Falla Parcial)</option>
+                                        <option value="Baja">Baja (No Afecta Operación)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Equipo / Máquina / Ubicación <span class="text-red-500">*</span></label>
+                                    <div class="relative">
+                                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                                            <i class="fa-solid fa-gears text-xs"></i>
+                                        </span>
+                                        <input required type="text" id="form-asset" placeholder="Ej. Montacargas Yale #3 / Pasillo A" class="w-full rounded-lg border-slate-300 shadow-sm border p-2.5 pl-9 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all outline-none">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Descripción Detallada del Evento o Daño <span class="text-red-500">*</span></label>
+                                <textarea required id="form-description" rows="3" placeholder="Por favor describa detalladamente los síntomas del daño o la solicitud de mantenimiento físico para coordinar herramientas y repuestos adecuados." class="w-full rounded-lg border-slate-300 shadow-sm border p-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all outline-none resize-none"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Botón de Envío -->
+                        <div class="pt-2 flex justify-end">
+                            <button type="submit" id="btn-submit-request" class="w-full md:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold px-8 py-3.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-150 flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-paper-plane"></i>
+                                Emitir Solicitud y Radicar Orden
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Columna Derecha: Panel de Estadísticas e Instrucciones -->
+                <div class="space-y-6">
+                    <div class="bg-slate-900 text-white p-6 rounded-xl shadow-sm border border-slate-800 relative overflow-hidden">
+                        <div class="absolute -right-10 -bottom-10 opacity-10 text-9xl">
+                            <i class="fa-solid fa-helmet-safety"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-blue-400 mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-shield-halved"></i>
+                            Instrucciones del Proceso
+                        </h3>
+                        <ul class="space-y-3 text-sm text-slate-300">
+                            <li class="flex items-start gap-2.5">
+                                <span class="bg-blue-500/20 text-blue-400 font-bold text-xs w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5">1</span>
+                                <span>Complete todos los campos obligatorios identificados con el asterisco rojo (<span class="text-red-500">*</span>).</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="bg-blue-500/20 text-blue-400 font-bold text-xs w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5">2</span>
+                                <span>Al radicar, el sistema asignará el número de consecutivo `OT-2026-XXXX` y se enviará a la hoja de cálculo.</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="bg-blue-500/20 text-blue-400 font-bold text-xs w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5">3</span>
+                                <span>Utilice la pestaña **"Hoja de Cálculo"** para asignar un técnico responsable, registrar observaciones y preparar impresiones.</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Métricas Rápidas en Vivo -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Métricas del Período (2026)</h4>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="bg-slate-50 p-3.5 rounded-lg text-center border border-slate-100">
+                                <span class="text-2xl font-extrabold text-slate-900 animate-fade" id="stat-total">0</span>
+                                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1">Radicadas</p>
+                            </div>
+                            <div class="bg-amber-50 p-3.5 rounded-lg text-center border border-amber-100">
+                                <span class="text-2xl font-extrabold text-amber-600" id="stat-pending">0</span>
+                                <p class="text-[10px] font-bold text-amber-500 uppercase tracking-wider mt-1">Pendientes</p>
+                            </div>
+                            <div class="bg-blue-50 p-3.5 rounded-lg text-center border border-blue-100">
+                                <span class="text-2xl font-extrabold text-blue-600" id="stat-progress">0</span>
+                                <p class="text-[10px] font-bold text-blue-500 uppercase tracking-wider mt-1">En Proceso</p>
+                            </div>
+                            <div class="bg-emerald-50 p-3.5 rounded-lg text-center border border-emerald-100">
+                                <span class="text-2xl font-extrabold text-emerald-600" id="stat-completed">0</span>
+                                <p class="text-[10px] font-bold text-emerald-500 uppercase tracking-wider mt-1">Completadas</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ==================== PESTAÑA: HOJA DE CÁLCULO / TABLERO DE CONTROL ==================== -->
+        <section id="sheet-tab" class="space-y-6 hidden animate-fade-in">
+            
+            <!-- Controles de Búsqueda y Filtros de la Hoja -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+                    <!-- Buscador general -->
+                    <div class="relative w-full sm:w-64">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                            <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                        </span>
+                        <input type="text" id="sheet-search" oninput="filterOrders()" placeholder="Buscar por OT, equipo, solicitante..." class="w-full rounded-lg border-slate-300 shadow-sm border py-2 pl-9 pr-3 text-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-100 outline-none">
+                    </div>
+                    <!-- Filtro por Área -->
+                    <select id="sheet-filter-area" onchange="filterOrders()" class="rounded-lg border-slate-300 shadow-sm border p-2 text-xs bg-white focus:border-blue-500 outline-none">
+                        <option value="Todos">Todas las Áreas</option>
+                        <option value="Logística - Materias Primas">Logística - Materias Primas</option>
+                        <option value="Logística - Material de Empaque">Logística - Material de Empaque</option>
+                        <option value="Logística - Producto Terminado">Logística - Producto Terminado</option>
+                        <option value="Aseguramiento de Calidad">Calidad</option>
+                        <option value="Producción y Coproducción">Producción</option>
+                        <option value="Oficinas Administrativas">Administrativa</option>
+                    </select>
+                    <!-- Filtro por Estado -->
+                    <select id="sheet-filter-status" onchange="filterOrders()" class="rounded-lg border-slate-300 shadow-sm border p-2 text-xs bg-white focus:border-blue-500 outline-none">
+                        <option value="Todos">Todos los Estados</option>
+                        <option value="Pendiente">Pendientes</option>
+                        <option value="En Proceso">En Proceso</option>
+                        <option value="Completado">Completados</option>
+                        <option value="Rechado">Rechazados</option>
+                    </select>
+                    <!-- Filtro por Criticidad -->
+                    <select id="sheet-filter-criticality" onchange="filterOrders()" class="rounded-lg border-slate-300 shadow-sm border p-2 text-xs bg-white focus:border-blue-500 outline-none">
+                        <option value="Todos">Todas las Criticidades</option>
+                        <option value="Alta">Alta</option>
+                        <option value="Media">Media</option>
+                        <option value="Baja">Baja</option>
+                    </select>
+                </div>
+                
+                <div class="flex items-center gap-2 w-full md:w-auto justify-end">
+                    <!-- Botón de Exportación a CSV -->
+                    <button onclick="exportToCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2.5 rounded-lg shadow-sm hover:shadow transition-all flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-excel"></i>
+                        Exportar a Excel (CSV)
+                    </button>
+                    <!-- Cargar Datos Demo -->
+                    <button onclick="loadDemoData()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-4 py-2.5 rounded-lg border border-slate-200 transition-all flex items-center gap-1.5">
+                        <i class="fa-solid fa-database"></i>
+                        Cargar Demos
+                    </button>
+                </div>
+            </div>
+
+            <!-- Estilo Hoja de Cálculo: Tabla de Datos Principal -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 border-b border-slate-200 text-slate-600 text-[11px] font-bold uppercase tracking-wider">
+                                <th class="py-3.5 px-4 text-center w-28">Consecutivo</th>
+                                <th class="py-3.5 px-3 w-28">F. Apertura</th>
+                                <th class="py-3.5 px-3 text-center w-24">Criticidad</th>
+                                <th class="py-3.5 px-4">Área Solicitante</th>
+                                <th class="py-3.5 px-4">Solicitado por</th>
+                                <th class="py-3.5 px-4">Equipo / Ubicación</th>
+                                <th class="py-3.5 px-4 w-44">Descripción de la Falla</th>
+                                <th class="py-3.5 px-4 w-40">Técnico Asignado</th>
+                                <th class="py-3.5 px-3 w-24">F. Cierre</th>
+                                <th class="py-3.5 px-4 text-center w-28">Estado</th>
+                                <th class="py-3.5 px-4 w-52">Observaciones / Motivos de Cierre</th>
+                                <th class="py-3.5 px-4 text-center w-16">Imp.</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sheet-body" class="divide-y divide-slate-100 text-xs">
+                            <!-- Los registros se cargan dinámicamente -->
+                        </tbody>
+                    </table>
+                </div>
+                <!-- Paginación / Contador inferior de registros -->
+                <div class="bg-slate-50 border-t border-slate-200 px-4 py-3 flex justify-between items-center text-[11px] text-slate-500 font-semibold">
+                    <span id="sheet-count">Mostrando 0 registros de 0</span>
+                    <span>PRODUCCIÓN Y GESTIÓN S.A.S. • Control de Operaciones SIG</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== PESTAÑA: GESTIÓN DE TÉCNICOS ==================== -->
+        <section id="tech-tab" class="space-y-6 hidden animate-fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Columna Izquierda: Formulario para Agregar Técnico -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-4">
+                    <h3 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-user-plus text-blue-600"></i>
+                        Registrar Nuevo Técnico
+                    </h3>
+                    
+                    <form id="tech-form" onsubmit="handleTechSubmit(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Nombre Completo *</label>
+                            <input required type="text" id="tech-name" placeholder="Ej. Carlos Mario Pérez" class="w-full rounded-lg border-slate-300 shadow-sm border p-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Especialidad / Cargo *</label>
+                            <input required type="text" id="tech-specialty" placeholder="Ej. Electricista Industrial, Mecánico, Locativo" class="w-full rounded-lg border-slate-300 shadow-sm border p-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all outline-none">
+                        </div>
+                        
+                        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-lg shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 text-sm">
+                            <i class="fa-solid fa-plus"></i>
+                            Agregar Técnico
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Columna Derecha: Listado de Técnicos Registrados -->
+                <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-users text-blue-600"></i>
+                            Técnicos Activos en el Sistema
+                        </h3>
+                        <span id="tech-count-badge" class="bg-blue-100 text-blue-800 text-xs px-2.5 py-0.5 rounded-full font-bold">0 Técnicos</span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100/50 border-b border-slate-200 text-slate-600 text-[11px] font-bold uppercase tracking-wider">
+                                    <th class="py-3 px-6">Nombre de Técnico</th>
+                                    <th class="py-3 px-6">Especialidad / Cargo</th>
+                                    <th class="py-3 px-6 text-center w-28">Estado</th>
+                                    <th class="py-3 px-6 text-center w-36">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tech-table-body" class="divide-y divide-slate-100 text-xs">
+                                <!-- Los técnicos se cargarán dinámicamente -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== PESTAÑA: TIPOS DE MANTENIMIENTO ==================== -->
+        <section id="maint-type-tab" class="space-y-6 hidden animate-fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Columna Izquierda: Formulario para Agregar Tipo de Mantenimiento -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-4">
+                    <h3 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-folder-plus text-blue-600"></i>
+                        Nuevo Tipo de Mantenimiento
+                    </h3>
+                    
+                    <form id="maint-type-form" onsubmit="handleMaintTypeSubmit(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Nombre del Tipo *</label>
+                            <input required type="text" id="mtype-name" placeholder="Ej. Eléctrico, Locativo, Calibración" class="w-full rounded-lg border-slate-300 shadow-sm border p-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Descripción *</label>
+                            <textarea required id="mtype-description" rows="3" placeholder="Ej. Mantenimientos específicos sobre líneas eléctricas de alta tensión" class="w-full rounded-lg border-slate-300 shadow-sm border p-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all outline-none resize-none"></textarea>
+                        </div>
+                        
+                        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-lg shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 text-sm">
+                            <i class="fa-solid fa-plus"></i>
+                            Agregar Tipo
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Columna Derecha: Listado de Tipos de Mantenimiento -->
+                <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-list-check text-blue-600"></i>
+                            Configuración de Tipos de Mantenimiento
+                        </h3>
+                        <span id="mtype-count-badge" class="bg-blue-100 text-blue-800 text-xs px-2.5 py-0.5 rounded-full font-bold">0 Tipos</span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100/50 border-b border-slate-200 text-slate-600 text-[11px] font-bold uppercase tracking-wider">
+                                    <th class="py-3 px-6 w-44">Nombre de Tipo</th>
+                                    <th class="py-3 px-6">Descripción</th>
+                                    <th class="py-3 px-6 text-center w-28">Estado</th>
+                                    <th class="py-3 px-6 text-center w-36">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="mtype-table-body" class="divide-y divide-slate-100 text-xs">
+                                <!-- Los tipos de mantenimiento se cargarán dinámicamente -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-12 text-center text-xs text-slate-400 no-print">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p>&copy; 2026 Producción y Gestión S.A.S. Todos los derechos reservados.</p>
+            <div class="flex items-center gap-4">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span> Sistema de Calidad SIG Activo</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ==================== ÁREA DE IMPRESIÓN (OCULTA EN WEB, VISIBLE AL IMPRIMIR) ==================== -->
+    <section id="print-view" class="print-area hidden max-w-4xl mx-auto bg-white p-8 text-black text-xs space-y-6">
+        <!-- Encabezado Físico -->
+        <div class="grid grid-cols-4 border border-black text-center items-center">
+            <div class="p-4 border-r border-black flex items-center justify-center gap-2">
+                <div class="text-left leading-tight">
+                    <div class="text-black font-extrabold text-xs uppercase tracking-wider">Producción &</div>
+                    <div class="text-black font-black stroke-black text-sm uppercase tracking-wider">Gestión S.A.S.</div>
+                </div>
+            </div>
+            <div class="p-4 col-span-2 border-r border-black flex flex-col items-center justify-center">
+                <h2 class="font-extrabold text-sm uppercase">SOLICITUD DE TRABAJO</h2>
+                <p class="text-[9px] text-gray-500 mt-0.5">Sistema Integrado de Gestión (SIG)</p>
+            </div>
+            <div class="p-3 text-center flex flex-col items-center justify-center space-y-1">
+                <div class="text-[9px] uppercase font-bold text-gray-700">Código SIG</div>
+                <div class="font-mono font-bold text-xs">1105010500105-5</div>
+                <div class="w-28 h-7 bg-white border border-gray-300 p-0.5 mt-0.5" id="print-sig-barcode">
+                    <!-- Barcode SVG de SIG para impresión -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Correlación de Consecutivo y Barcode -->
+        <div class="grid grid-cols-2 border border-black p-4 items-center gap-4">
+            <div class="space-y-1">
+                <div class="text-[10px] uppercase font-bold text-gray-500">Consecutivo de Orden</div>
+                <div class="text-xl font-black text-black" id="print-consecutive">OT-2026-0000</div>
+                <div class="text-[9px] text-gray-600">Fecha de Creación: <span id="print-date">--/--/----</span></div>
+            </div>
+            <div class="flex flex-col items-end">
+                <div id="print-barcode" class="w-44 h-10 flex items-center justify-end">
+                    <!-- Código de barras para impresión -->
+                </div>
+                <span id="print-barcode-num" class="text-[9px] font-mono tracking-[0.2em] font-bold mt-1">OT20260000</span>
+            </div>
+        </div>
+
+        <!-- Detalles Generales -->
+        <div class="border border-black">
+            <div class="bg-gray-100 p-2 font-bold uppercase border-b border-black">1. Información del Solicitante</div>
+            <div class="grid grid-cols-2 p-3 gap-2 border-b border-black">
+                <div><strong>Área Solicitante:</strong> <span id="print-area">Área ejemplo</span></div>
+                <div><strong>Reportado por:</strong> <span id="print-reporter">Nombre</span></div>
+            </div>
+            <div class="grid grid-cols-3 p-3 gap-2">
+                <div><strong>Tipo Mantenimiento:</strong> <span id="print-maint-type">Correctivo</span></div>
+                <div><strong>Prioridad / Criticidad:</strong> <span id="print-criticality">Alta</span></div>
+                <div><strong>Equipo / Ubicación:</strong> <span id="print-asset">Activo</span></div>
+            </div>
+        </div>
+
+        <!-- Descripción detallada -->
+        <div class="border border-black">
+            <div class="bg-gray-100 p-2 font-bold uppercase border-b border-black">2. Diagnóstico o Requerimiento Reportado</div>
+            <div class="p-3 min-h-[80px]" id="print-description">
+                Detalle completo del problema...
+            </div>
+        </div>
+
+        <!-- Espacio exclusivo para el Técnico (Mano de obra) -->
+        <div class="border border-black">
+            <div class="bg-gray-100 p-2 font-bold uppercase border-b border-black">3. Plan de Acción y Ejecución de Mantenimiento (Llenado por Técnico)</div>
+            <div class="grid grid-cols-2 border-b border-black text-[9px]">
+                <div class="p-3 border-r border-black space-y-1">
+                    <div><strong>Técnico Asignado:</strong> <span id="print-tech-assigned" class="font-bold">Por definir</span></div>
+                    <div><strong>Fecha Inicio Ejecución:</strong> ______________________</div>
+                    <div><strong>Fecha Fin Ejecución:</strong> ______________________</div>
+                </div>
+                <div class="p-3 space-y-1">
+                    <div><strong>Repuestos Utilizados:</strong> ___________________________________</div>
+                    <div><strong>Herramientas Utilizadas:</strong> ______________________________</div>
+                </div>
+            </div>
+            
+            <!-- Campo de observaciones / notas de calidad físicas del cierre -->
+            <div class="p-3 border-b border-black bg-slate-50">
+                <strong>Observaciones Registradas en Sistema (Bitácora de Cierre):</strong>
+                <p class="mt-1 text-[11px] text-slate-800 italic" id="print-observation">Ninguna observación registrada hasta el momento.</p>
+            </div>
+            
+            <div class="p-3 min-h-[90px] text-gray-400">
+                <strong>Descripción Adicional de Trabajos Realizados en Campo:</strong>
+                <p class="mt-2 text-[9px] border-b border-dashed border-gray-300 pb-1"></p>
+                <p class="mt-4 text-[9px] border-b border-dashed border-gray-300 pb-1"></p>
+            </div>
+        </div>
+
+        <!-- Firmas de Conformidad -->
+        <div class="grid grid-cols-3 gap-4 pt-8 text-[10px]">
+            <div class="text-center space-y-10">
+                <div class="border-b border-black mx-4"></div>
+                <p class="font-bold">Firma de Técnico Ejecutor</p>
+            </div>
+            <div class="text-center space-y-10">
+                <div class="border-b border-black mx-4"></div>
+                <p class="font-bold">Firma Recibido por el Área</p>
+            </div>
+            <div class="text-center space-y-10">
+                <div class="border-b border-black mx-4"></div>
+                <p class="font-bold">Vo.Bo. Jefe de Mantenimiento</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- MODAL CONFIGURACIÓN DE BASE DE DATOS (FIREBASE PROPIO DESDE LA INTERFAZ) -->
+    <div id="modal-db-config" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden no-print">
+        <div class="bg-white rounded-2xl w-full max-w-md overflow-hidden flex flex-col shadow-2xl border border-slate-100 animate-fade-in">
+            <div class="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-database text-blue-600"></i>
+                    <span>Sincronizar con Nube (Firebase)</span>
+                </h3>
+                <button onclick="closeDatabaseConfigModal()" class="text-slate-400 hover:text-slate-600 p-1.5 hover:bg-slate-100 rounded-lg transition-all">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-slate-500 text-xs leading-relaxed">
+                    Si quieres compartir el archivo y guardar los datos en la nube en tiempo real, puedes crear un proyecto gratuito en <a href="https://console.firebase.google.com/" target="_blank" class="text-blue-600 underline font-semibold">Firebase Console</a> y pegar su objeto de configuración JSON aquí:
+                </p>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Configuración Firebase (JSON)</label>
+                    <textarea id="db-config-json" rows="6" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all resize-none" placeholder='{&#10;  "apiKey": "AIzaSy...",&#10;  "authDomain": "...",&#10;  "projectId": "...",&#10;  "storageBucket": "...",&#10;  "messagingSenderId": "...",&#10;  "appId": "..."&#10;}'></textarea>
+                </div>
+                <div class="bg-blue-50 p-3 rounded-xl border border-blue-100/50 flex gap-2.5">
+                    <i class="fa-solid fa-info text-blue-600 w-5 h-5 flex-shrink-0 mt-0.5"></i>
+                    <p class="text-xs text-blue-900 leading-normal">
+                        La configuración se guardará de forma local en tu navegador y sincronizará todas tus pestañas.
+                    </p>
+                </div>
+            </div>
+            <div class="p-4 border-t border-slate-100 bg-slate-50/50 flex items-center justify-end gap-2">
+                <button onclick="resetToLocalOnly()" class="px-3 py-1.5 text-xs text-rose-600 hover:bg-rose-50 font-semibold rounded-lg transition-all">
+                    Quitar Nube / Usar Solo Local
+                </button>
+                <button onclick="saveCustomDbConfig()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl text-sm transition-all flex items-center gap-1.5 shadow-md">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    <span>Guardar y Conectar</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ==================== CAPA DE SCRIPT INTEGRADA (MÓDULO FIREBASE + LOCAL FALLBACK) ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, addDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Inicialización y persistencia de memoria local
+        let orders = [];
+        let technicians = [];
+        let maintenanceTypes = [];
+        const currentYear = 2026;
+        
+        let db = null;
+        let auth = null;
+        let isLocalOnly = true;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'pygsas-maint-app';
+
+        // Técnicos por defecto si el almacenamiento está vacío
+        const defaultTechnicians = [
+            { id: "tech-1", name: "Carlos Pérez", specialty: "Mecánico", status: "Activo" },
+            { id: "tech-2", name: "Juan Gómez", specialty: "Eléctrico", status: "Activo" },
+            { id: "tech-3", name: "Luis Beltrán", specialty: "Locativo", status: "Activo" },
+            { id: "tech-4", name: "Mantenimiento Externo", specialty: "Proveedor", status: "Activo" }
+        ];
+
+        // Tipos de Mantenimiento por defecto si el almacenamiento está vacío
+        const defaultMaintTypes = [
+            { id: "mtype-1", name: "Correctivo", description: "Fallas activas o paradas que comprometen la operación inmediata", status: "Activo" },
+            { id: "mtype-2", name: "Preventivo", description: "Rutinas planificadas y mantenimiento programado de activos", status: "Activo" },
+            { id: "mtype-3", name: "Locativo", description: "Reparaciones de infraestructura física o áreas comunes de la planta", status: "Activo" },
+            { id: "mtype-4", name: "Mejora", description: "Proyectos y adecuaciones para la optimización de los procesos", status: "Activo" }
+        ];
+
+        // --- SISTEMA INTELIGENTE DE DETERMINACIÓN DE BASE DE DATOS ---
+        let configToUse = null;
+
+        // 1. Verificamos si la plataforma inyecta un config (ej. Ejecución interna)
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+            try {
+                configToUse = JSON.parse(__firebase_config);
+            } catch(e) {
+                console.warn("No se pudo parsear el config embebido.");
+            }
+        } 
+        
+        // 2. Si no, verificamos si el usuario guardó un config en su navegador
+        if (!configToUse) {
+            const savedConfig = localStorage.getItem('pygsas_custom_firebase_config');
+            if (savedConfig) {
+                try {
+                    configToUse = JSON.parse(savedConfig);
+                } catch(e) {
+                    console.error("Configuración personalizada corrupta.");
+                }
+            }
+        }
+
+        const initDataLayer = async () => {
+            if (configToUse) {
+                try {
+                    const app = initializeApp(configToUse);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+
+                    // Escuchar cambios de autenticación
+                    onAuthStateChanged(auth, (user) => {
+                        if (user) {
+                            setupCloudSync();
+                        } else {
+                            // Intentar inicio de sesión anónimo (Regra 3)
+                            signInAnonymously(auth).catch(err => {
+                                console.error("Error al autenticar:", err);
+                                alert("No se pudo conectar a tu base de datos en la nube de Firebase.\n\nIMPORTANTE:\nDebes ir a la sección 'Authentication' de tu consola Firebase, pestaña 'Sign-in method', y habilitar el proveedor 'Anónimo' (Anonymous).\n\nDe lo contrario, Firebase bloqueará las conexiones. La aplicación continuará funcionando en Modo Local.");
+                                setupLocalFallback();
+                            });
+                        }
+                    });
+
+                } catch (error) {
+                    console.error("Error iniciando Firebase. Forzando local fallback...", error);
+                    setupLocalFallback();
+                }
+            } else {
+                setupLocalFallback();
+            }
+        };
+
+        // --- CONFIGURACIÓN DE SINCRONIZACIÓN EN LA NUBE ---
+        function setupCloudSync() {
+            isLocalOnly = false;
+            document.getElementById('db-connecting-loader').classList.add('hidden');
+            
+            const badge = document.getElementById('db-status-badge');
+            badge.className = "text-xs bg-emerald-500/10 text-emerald-400 px-2.5 py-1 rounded-full border border-emerald-500/20 flex items-center gap-1.5 font-semibold";
+            badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Modo Nube Activo`;
+
+            // Escuchar Órdenes desde Firestore
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'orders'), (snapshot) => {
+                orders = [];
+                snapshot.forEach((doc) => {
+                    orders.push({ id: doc.id, ...doc.data() });
+                });
+                orders.sort((a, b) => b.timestamp - a.timestamp);
+                updateConsecutive();
+                renderTable();
+                updateMetrics();
+            }, (err) => {
+                console.error("Error cargando órdenes cloud:", err);
+                if (err.code === 'permission-denied') {
+                    alert("Error de Permisos: Las reglas de seguridad de tu base de datos Cloud Firestore están bloqueando el acceso.\n\nDebes ir a Cloud Firestore -> Reglas (Rules) en tu consola de Firebase y cambiarlas para permitir lectura/escritura.");
+                }
+            });
+
+            // Escuchar Técnicos desde Firestore
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'technicians'), (snapshot) => {
+                technicians = [];
+                snapshot.forEach((doc) => {
+                    technicians.push({ id: doc.id, ...doc.data() });
+                });
+                if (technicians.length === 0) {
+                    defaultTechnicians.forEach(t => {
+                        setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'technicians', t.id), t);
+                    });
+                }
+                renderTechTable();
+                renderTable();
+            }, (err) => console.error("Error cargando técnicos cloud:", err));
+
+            // Escuchar Tipos de Mantenimiento desde Firestore
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'maint_types'), (snapshot) => {
+                maintenanceTypes = [];
+                snapshot.forEach((doc) => {
+                    maintenanceTypes.push({ id: doc.id, ...doc.data() });
+                });
+                if (maintenanceTypes.length === 0) {
+                    defaultMaintTypes.forEach(t => {
+                        setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'maint_types', t.id), t);
+                    });
+                }
+                renderMaintTypeTable();
+                populateMaintTypeDropdown();
+            }, (err) => console.error("Error cargando tipos cloud:", err));
+        }
+
+        // --- CONFIGURACIÓN DE MEMORIA LOCAL (FALLBACK) ---
+        function setupLocalFallback() {
+            isLocalOnly = true;
+            document.getElementById('db-connecting-loader').classList.add('hidden');
+            
+            const badge = document.getElementById('db-status-badge');
+            badge.className = "text-xs bg-amber-500/10 text-amber-500 px-2.5 py-1 rounded-full border border-amber-500/20 flex items-center gap-1.5 font-semibold";
+            badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Modo Local Activo`;
+
+            // Cargar Órdenes Locales
+            const savedOrders = localStorage.getItem('pygsas_maint_orders');
+            if (savedOrders) {
+                orders = JSON.parse(savedOrders);
+            }
+
+            // Cargar Técnicos Locales
+            const savedTechs = localStorage.getItem('pygsas_technicians');
+            if (savedTechs) {
+                technicians = JSON.parse(savedTechs);
+            } else {
+                technicians = defaultTechnicians;
+                localStorage.setItem('pygsas_technicians', JSON.stringify(technicians));
+            }
+
+            // Cargar Tipos de Mantenimiento Locales
+            const savedMaintTypes = localStorage.getItem('pygsas_maint_types');
+            if (savedMaintTypes) {
+                maintenanceTypes = JSON.parse(savedMaintTypes);
+            } else {
+                maintenanceTypes = defaultMaintTypes;
+                localStorage.setItem('pygsas_maint_types', JSON.stringify(maintenanceTypes));
+            }
+
+            updateConsecutive();
+            populateMaintTypeDropdown();
+            renderTable();
+            renderTechTable();
+            renderMaintTypeTable();
+            updateMetrics();
+        }
+
+        // Generador dinámico de código de barras SVG - IMPLEMENTACIÓN REAL DE CODE 39
+        function generateBarcodeSVG(text) {
+            const cleanText = text.toUpperCase().replace(/[^A-Z0-9-\.\s\$\/\+\%]/g, "");
+            const formattedText = `*${cleanText}*`;
+            const charMap = {
+                '0': '111221211', '1': '211211112', '2': '112211112', '3': '212211111',
+                '4': '111221112', '5': '211221111', '6': '112221111', '7': '111211212',
+                '8': '211211211', '9': '112211211', 'A': '211112112', 'B': '112112112',
+                'C': '212112111', 'D': '111122112', 'E': '211122111', 'F': '112122111',
+                'G': '111112212', 'H': '211112211', 'I': '112112211', 'J': '111122211',
+                'K': '211111122', 'L': '112111122', 'M': '212111121', 'N': '111121122',
+                'O': '211121121', 'P': '112121121', 'Q': '111111222', 'R': '211111221',
+                'S': '112111221', 'T': '111121221', 'U': '221111112', 'V': '122111112',
+                'W': '222111111', 'X': '121121112', 'Y': '221121111', 'Z': '122121111',
+                '-': '121111212', '.': '221111211', ' ': '122111211', '*': '121121211'
+            };
+
+            const narrowWidth = 1.2;
+            const wideWidth = 3.0;
+            const interCharGap = 1.5;
+
+            let totalWidth = 0;
+            for (let i = 0; i < formattedText.length; i++) {
+                const char = formattedText[i];
+                const pattern = charMap[char] || charMap['*'];
+                for (let j = 0; j < 9; j++) {
+                    const isWide = pattern[j] === '2';
+                    totalWidth += isWide ? wideWidth : narrowWidth;
+                }
+                if (i < formattedText.length - 1) totalWidth += interCharGap;
+            }
+
+            const margin = 10;
+            let svg = `<svg width="100%" height="100%" viewBox="0 0 ${totalWidth + (margin * 2)} 40" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">`;
+            svg += `<rect width="100%" height="100%" fill="#FFFFFF" />`;
+            
+            let x = margin;
+            for (let i = 0; i < formattedText.length; i++) {
+                const char = formattedText[i];
+                const pattern = charMap[char] || charMap['*'];
+                
+                for (let j = 0; j < 9; j++) {
+                    const isBar = (j % 2 === 0);
+                    const isWide = pattern[j] === '2';
+                    const width = isWide ? wideWidth : narrowWidth;
+                    
+                    if (isBar) {
+                        svg += `<rect x="${x}" y="3" width="${width}" height="34" fill="black" />`;
+                    }
+                    x += width;
+                }
+                x += interCharGap;
+            }
+            svg += `</svg>`;
+            return svg;
+        }
+
+        // Obtener consecutivo
+        function getNextConsecutive() {
+            const yearOrders = orders.filter(o => o.consecutive.startsWith(`OT-${currentYear}-`));
+            if (yearOrders.length === 0) {
+                return `OT-${currentYear}-0001`;
+            }
+            
+            let maxNum = 0;
+            yearOrders.forEach(o => {
+                const parts = o.consecutive.split('-');
+                const num = parseInt(parts[2]);
+                if (num > maxNum) maxNum = num;
+            });
+            
+            return `OT-${currentYear}-${String(maxNum + 1).padStart(4, '0')}`;
+        }
+
+        function updateConsecutive() {
+            const nextCode = getNextConsecutive();
+            document.getElementById('lbl-consecutive').innerText = nextCode;
+            document.getElementById('barcode-container').innerHTML = generateBarcodeSVG(nextCode);
+            document.getElementById('barcode-num').innerText = nextCode.replace(/-/g, "");
+        }
+
+        function populateMaintTypeDropdown() {
+            const select = document.getElementById('form-maint-type');
+            if (!select) return;
+            select.innerHTML = `<option value="" disabled selected>Seleccione...</option>`;
+            const activeTypes = maintenanceTypes.filter(t => t.status === "Activo");
+            activeTypes.forEach(type => {
+                select.innerHTML += `<option value="${type.name}">${type.name}</option>`;
+            });
+        }
+
+        // Gestión de navegación de pestañas
+        function switchTab(tabId) {
+            document.getElementById('form-tab').classList.add('hidden');
+            document.getElementById('sheet-tab').classList.add('hidden');
+            document.getElementById('tech-tab').classList.add('hidden');
+            document.getElementById('maint-type-tab').classList.add('hidden');
+            
+            const btnForm = document.getElementById('btn-form-tab');
+            const btnSheet = document.getElementById('btn-sheet-tab');
+            const btnTech = document.getElementById('btn-tech-tab');
+            const btnMaintType = document.getElementById('btn-maint-type-tab');
+            
+            const btnInactiveClass = "flex-1 min-w-[150px] py-3 px-4 rounded-md font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-slate-50";
+            btnForm.className = btnInactiveClass;
+            btnSheet.className = btnInactiveClass;
+            btnTech.className = btnInactiveClass;
+            btnMaintType.className = btnInactiveClass;
+
+            document.getElementById(tabId).classList.remove('hidden');
+            const activeBtn = document.getElementById(`btn-${tabId}`);
+            activeBtn.className = "flex-1 min-w-[150px] py-3 px-4 rounded-md font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 bg-blue-600 text-white shadow-sm";
+            
+            if (tabId === 'sheet-tab') {
+                renderTable();
+            } else if (tabId === 'tech-tab') {
+                renderTechTable();
+            } else if (tabId === 'maint-type-tab') {
+                renderMaintTypeTable();
+            }
+        }
+
+        // Alerta de Notificación Toast
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').innerText = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3500);
+        }
+
+        // Guardado de la Solicitud
+        async function handleFormSubmit(event) {
+            event.preventDefault();
+            
+            const consecutive = getNextConsecutive();
+            const now = new Date();
+            const formattedDate = `${now.getDate().toString().padStart(2, '0')}/${(now.getMonth()+1).toString().padStart(2, '0')}/${now.getFullYear()} ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+
+            const newOrder = {
+                consecutive: consecutive,
+                date: formattedDate,
+                area: document.getElementById('form-area').value,
+                reporter: document.getElementById('form-reporter').value,
+                type: document.getElementById('form-maint-type').value,
+                criticality: document.getElementById('form-criticality').value,
+                asset: document.getElementById('form-asset').value,
+                description: document.getElementById('form-description').value,
+                technician: "",
+                status: "Pendiente",
+                closingDate: "",
+                observation: "",
+                timestamp: Date.now()
+            };
+
+            if (isLocalOnly) {
+                newOrder.id = `local_${Date.now()}`;
+                orders.unshift(newOrder);
+                localStorage.setItem('pygsas_maint_orders', JSON.stringify(orders));
+                showToast(`¡Solicitud ${consecutive} radicada localmente!`);
+                postSubmitActions();
+            } else {
+                try {
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'orders'), newOrder);
+                    showToast(`¡Solicitud ${consecutive} sincronizada en la nube!`);
+                    postSubmitActions();
+                } catch(err) {
+                    console.error("Error al guardar cloud:", err);
+                    showToast("Error al sincronizar con la nube.", "error");
+                }
+            }
+        }
+
+        function postSubmitActions() {
+            document.getElementById('maintenance-form').reset();
+            updateConsecutive();
+            updateMetrics();
+            setTimeout(() => {
+                switchTab('sheet-tab');
+            }, 600);
+        }
+
+        // Renderizado de Hoja de Cálculo
+        function renderTable(filteredOrders = null) {
+            const dataToRender = filteredOrders !== null ? filteredOrders : orders;
+            const tbody = document.getElementById('sheet-body');
+            tbody.innerHTML = '';
+
+            if (dataToRender.length === 0) {
+                tbody.innerHTML = `
+                    <tr id="empty-state-row">
+                        <td colspan="12" class="py-12 text-center text-slate-400 font-medium">
+                            <div class="max-w-xs mx-auto space-y-3">
+                                <div class="text-4xl text-slate-300"><i class="fa-solid fa-folder-open"></i></div>
+                                <p>No hay solicitudes registradas con los filtros seleccionados.</p>
+                            </div>
+                        </td>
+                    </tr>`;
+                document.getElementById('sheet-count').innerText = `Mostrando 0 registros de ${orders.length}`;
+                return;
+            }
+
+            dataToRender.forEach(order => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition-colors border-b border-slate-100";
+                
+                let statusBadgeClass = "bg-amber-100 text-amber-700";
+                if (order.status === "En Proceso") statusBadgeClass = "bg-blue-100 text-blue-700";
+                if (order.status === "Completado") statusBadgeClass = "bg-emerald-100 text-emerald-700";
+                if (order.status === "Rechazado") statusBadgeClass = "bg-rose-100 text-rose-700";
+
+                let critBadgeClass = "bg-slate-100 text-slate-700 border-slate-200";
+                if (order.criticality === "Alta") critBadgeClass = "bg-rose-50 text-rose-700 border-rose-100";
+                if (order.criticality === "Media") critBadgeClass = "bg-amber-50 text-amber-700 border-amber-100";
+
+                let techSelect = `<select onchange="updateTechnician('${order.id}', this.value)" class="w-full bg-transparent border border-slate-200 hover:border-slate-400 p-1.5 rounded text-[11px] outline-none focus:bg-white focus:border-blue-500">`;
+                techSelect += `<option value="" ${!order.technician ? "selected" : ""}>Por asignar</option>`;
+                
+                technicians.forEach(tech => {
+                    const techValue = `${tech.name} (${tech.specialty})`;
+                    const isSelected = order.technician === techValue;
+                    if (tech.status === "Activo" || isSelected) {
+                        const inactiveLabel = tech.status === "Inactivo" ? " [INACTIVO]" : "";
+                        techSelect += `<option value="${techValue}" ${isSelected ? "selected" : ""}>${tech.name} - ${tech.specialty}${inactiveLabel}</option>`;
+                    }
+                });
+                techSelect += `</select>`;
+
+                let statusSelect = `<select onchange="updateStatus('${order.id}', this.value)" class="w-full text-center py-1.5 font-bold rounded-lg border border-transparent hover:border-slate-400 focus:bg-white text-[11px] cursor-pointer ${statusBadgeClass} outline-none">
+                    <option value="Pendiente" ${order.status === "Pendiente" ? "selected" : ""}>Pendiente</option>
+                    <option value="En Proceso" ${order.status === "En Proceso" ? "selected" : ""}>En Proceso</option>
+                    <option value="Completado" ${order.status === "Completado" ? "selected" : ""}>Completado</option>
+                    <option value="Rechazado" ${order.status === "Rechazado" ? "selected" : ""}>Rechazado</option>
+                </select>`;
+
+                const displayClosingDate = order.closingDate ? order.closingDate.split(' ')[0] : '<span class="text-slate-300">-</span>';
+                const needsDetails = (order.status === "Completado" || order.status === "Rechazado") && !order.observation;
+                
+                const obsInputClass = needsDetails 
+                    ? "w-full px-2.5 py-1.5 border border-amber-400 bg-amber-50 placeholder-amber-600/70 rounded text-[11px] outline-none focus:ring-1 focus:ring-amber-400" 
+                    : "w-full px-2.5 py-1.5 border border-slate-200 hover:border-slate-300 bg-transparent focus:bg-white rounded text-[11px] outline-none focus:border-blue-500";
+                
+                const obsPlaceholder = needsDetails 
+                    ? "¡Escriba diagnóstico obligatorio!" 
+                    : "Notas del servicio...";
+
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4 font-bold text-slate-900 text-center">${order.consecutive}</td>
+                    <td class="py-3.5 px-3 text-slate-500 whitespace-nowrap">${order.date.split(' ')[0]}</td>
+                    <td class="py-3.5 px-3 text-center">
+                        <span class="inline-block px-2 py-0.5 text-[10px] font-bold rounded-md border ${critBadgeClass}">
+                            ${order.criticality}
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-4 font-medium">${order.area}</td>
+                    <td class="py-3.5 px-4 text-slate-600 font-medium">${order.reporter}</td>
+                    <td class="py-3.5 px-4 font-medium text-slate-900 flex items-center gap-1.5 mt-1">
+                        <i class="fa-solid fa-screwdriver-wrench text-slate-400 text-[10px]"></i>
+                        ${order.asset}
+                    </td>
+                    <td class="py-3.5 px-4 text-slate-500 max-w-xs truncate" title="${order.description}">${order.description}</td>
+                    <td class="py-2.5 px-3">${techSelect}</td>
+                    <td class="py-3.5 px-3 text-slate-500 text-center whitespace-nowrap">${displayClosingDate}</td>
+                    <td class="py-2.5 px-3 text-center">${statusSelect}</td>
+                    <td class="py-2.5 px-3">
+                        <input type="text" value="${order.observation || ''}" 
+                            placeholder="${obsPlaceholder}" 
+                            onchange="updateObservation('${order.id}', this.value)" 
+                            class="${obsInputClass}" />
+                    </td>
+                    <td class="py-3.5 px-4 text-center">
+                        <button onclick="printOrder('${order.id}')" title="Imprimir Formato Físico" class="bg-blue-50 text-blue-600 hover:bg-blue-100 p-2 rounded-lg transition-colors border border-blue-200">
+                            <i class="fa-solid fa-print"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('sheet-count').innerText = `Mostrando ${dataToRender.length} registros de ${orders.length}`;
+        }
+
+        // Actualizaciones inline
+        async function updateTechnician(id, value) {
+            const index = orders.findIndex(o => o.id === id);
+            if (index !== -1) {
+                const assigned = value === "Por asignar" ? "" : value;
+                let nextStatus = orders[index].status;
+                if (assigned && orders[index].status === "Pendiente") {
+                    nextStatus = "En Proceso";
+                }
+
+                if (isLocalOnly) {
+                    orders[index].technician = assigned;
+                    orders[index].status = nextStatus;
+                    localStorage.setItem('pygsas_maint_orders', JSON.stringify(orders));
+                    updateMetrics();
+                    renderTable();
+                    showToast(`Técnico asignado a la orden ${orders[index].consecutive}.`);
+                } else {
+                    try {
+                        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'orders', id);
+                        await updateDoc(docRef, { technician: assigned, status: nextStatus });
+                        showToast(`Sincronizado: Técnico asignado a ${orders[index].consecutive}.`);
+                    } catch(e) {
+                        console.error("Error asignando técnico cloud:", e);
+                    }
+                }
+            }
+        }
+
+        async function updateStatus(id, value) {
+            const index = orders.findIndex(o => o.id === id);
+            if (index !== -1) {
+                let closingDate = "";
+                if (value === "Completado") {
+                    const now = new Date();
+                    closingDate = `${now.getDate().toString().padStart(2, '0')}/${(now.getMonth()+1).toString().padStart(2, '0')}/${now.getFullYear()} ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+                }
+
+                if (isLocalOnly) {
+                    orders[index].status = value;
+                    orders[index].closingDate = closingDate;
+                    localStorage.setItem('pygsas_maint_orders', JSON.stringify(orders));
+                    updateMetrics();
+                    renderTable();
+                    showToast(`Estado cambiado a: ${value}`);
+                } else {
+                    try {
+                        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'orders', id);
+                        await updateDoc(docRef, { status: value, closingDate: closingDate });
+                        showToast(`Estado de la OT cambiado en nube.`);
+                    } catch(e) {
+                        console.error("Error actualizando estado cloud:", e);
+                    }
+                }
+            }
+        }
+
+        async function updateObservation(id, value) {
+            const index = orders.findIndex(o => o.id === id);
+            if (index !== -1) {
+                if (isLocalOnly) {
+                    orders[index].observation = value;
+                    localStorage.setItem('pygsas_maint_orders', JSON.stringify(orders));
+                    renderTable();
+                    showToast("Observación interna guardada.");
+                } else {
+                    try {
+                        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'orders', id);
+                        await updateDoc(docRef, { observation: value });
+                        showToast("Observación sincronizada.");
+                    } catch(e) {
+                        console.error("Error observacion cloud:", e);
+                    }
+                }
+            }
+        }
+
+        // Filtros y Buscador
+        function filterOrders() {
+            const searchVal = document.getElementById('sheet-search').value.toLowerCase();
+            const areaVal = document.getElementById('sheet-filter-area').value;
+            const statusVal = document.getElementById('sheet-filter-status').value;
+            const criticalityVal = document.getElementById('sheet-filter-criticality').value;
+
+            const filtered = orders.filter(o => {
+                const matchesSearch = o.consecutive.toLowerCase().includes(searchVal) || 
+                                      o.asset.toLowerCase().includes(searchVal) || 
+                                      o.reporter.toLowerCase().includes(searchVal) ||
+                                      o.description.toLowerCase().includes(searchVal) ||
+                                      (o.observation && o.observation.toLowerCase().includes(searchVal));
+                
+                const matchesArea = areaVal === "Todos" || o.area === areaVal;
+                const matchesStatus = statusVal === "Todos" || o.status === statusVal;
+                const matchesCriticality = criticalityVal === "Todos" || o.criticality === criticalityVal;
+
+                return matchesSearch && matchesArea && matchesStatus && matchesCriticality;
+            });
+
+            renderTable(filtered);
+        }
+
+        // Métricas
+        function updateMetrics() {
+            const total = orders.length;
+            const pending = orders.filter(o => o.status === "Pendiente").length;
+            const progress = orders.filter(o => o.status === "En Proceso").length;
+            const completed = orders.filter(o => o.status === "Completado").length;
+
+            document.getElementById('stat-total').innerText = total;
+            document.getElementById('stat-pending').innerText = pending;
+            document.getElementById('stat-progress').innerText = progress;
+            document.getElementById('stat-completed').innerText = completed;
+
+            const badge = document.getElementById('pending-badge');
+            if (pending > 0) {
+                badge.innerText = pending;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        // ==================== SECCIÓN TÉCNICOS ====================
+        function renderTechTable() {
+            const tbody = document.getElementById('tech-table-body');
+            tbody.innerHTML = '';
+            document.getElementById('tech-count-badge').innerText = `${technicians.length} Técnicos`;
+
+            if (technicians.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="py-10 text-center text-slate-400 font-medium">No hay técnicos personalizados registrados. Se utiliza "Mantenimiento Externo" por defecto.</td></tr>`;
+                return;
+            }
+
+            technicians.forEach(tech => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition-colors border-b border-slate-100";
+                
+                const isActive = tech.status === "Activo";
+                const statusBadge = isActive 
+                    ? `<span class="inline-block px-2 py-0.5 text-[10px] font-bold rounded-md border bg-emerald-50 text-emerald-700 border-emerald-100">Activo</span>`
+                    : `<span class="inline-block px-2 py-0.5 text-[10px] font-bold rounded-md border bg-slate-100 text-slate-500 border-slate-200">Inactivo</span>`;
+
+                const actionButton = isActive
+                    ? `<button onclick="toggleTechStatus('${tech.id}')" class="text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 rounded-lg border border-amber-200 transition-all font-semibold w-28"><i class="fa-solid fa-user-slash mr-1"></i> Inactivar</button>`
+                    : `<button onclick="toggleTechStatus('${tech.id}')" class="text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg border border-emerald-200 transition-all font-semibold w-28"><i class="fa-solid fa-user-check mr-1"></i> Activar</button>`;
+
+                tr.innerHTML = `
+                    <td class="py-3 px-6 font-semibold text-slate-900">${tech.name}</td>
+                    <td class="py-3 px-6 text-slate-500 font-medium">${tech.specialty}</td>
+                    <td class="py-3 px-6 text-center">${statusBadge}</td>
+                    <td class="py-3 px-6 text-center">${actionButton}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function handleTechSubmit(event) {
+            event.preventDefault();
+            const nameInput = document.getElementById('tech-name');
+            const specialtyInput = document.getElementById('tech-specialty');
+
+            const newTech = {
+                id: crypto.randomUUID(),
+                name: nameInput.value.trim(),
+                specialty: specialtyInput.value.trim(),
+                status: "Activo"
+            };
+
+            if (isLocalOnly) {
+                technicians.push(newTech);
+                localStorage.setItem('pygsas_technicians', JSON.stringify(technicians));
+                postTechSubmitActions(nameInput, specialtyInput);
+            } else {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'technicians', newTech.id), newTech);
+                    postTechSubmitActions(nameInput, specialtyInput);
+                } catch(e) {
+                    console.error("Error agregando tecnico cloud:", e);
+                }
+            }
+        }
+
+        function postTechSubmitActions(nameInput, specialtyInput) {
+            nameInput.value = '';
+            specialtyInput.value = '';
+            renderTechTable();
+            renderTable();
+            showToast('¡Técnico registrado correctamente!');
+        }
+
+        async function toggleTechStatus(id) {
+            const index = technicians.findIndex(t => t.id === id);
+            if (index !== -1) {
+                const newStatus = technicians[index].status === "Activo" ? "Inactivo" : "Activo";
+                if (isLocalOnly) {
+                    technicians[index].status = newStatus;
+                    localStorage.setItem('pygsas_technicians', JSON.stringify(technicians));
+                    renderTechTable();
+                    renderTable();
+                    showToast(`Técnico cambiado a: ${newStatus}`);
+                } else {
+                    try {
+                        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'technicians', id);
+                        await updateDoc(docRef, { status: newStatus });
+                        showToast(`Estado sincronizado en nube.`);
+                    } catch(e) {
+                        console.error(e);
+                    }
+                }
+            }
+        }
+
+        // ==================== SECCIÓN TIPOS MANTENIMIENTO ====================
+        function renderMaintTypeTable() {
+            const tbody = document.getElementById('mtype-table-body');
+            tbody.innerHTML = '';
+            document.getElementById('mtype-count-badge').innerText = `${maintenanceTypes.length} Tipos`;
+
+            if (maintenanceTypes.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="py-10 text-center text-slate-400 font-medium">No hay tipos personalizados registrados.</td></tr>`;
+                return;
+            }
+
+            maintenanceTypes.forEach(type => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition-colors border-b border-slate-100";
+                
+                const isActive = type.status === "Activo";
+                const statusBadge = isActive 
+                    ? `<span class="inline-block px-2 py-0.5 text-[10px] font-bold rounded-md border bg-emerald-50 text-emerald-700 border-emerald-100">Activo</span>`
+                    : `<span class="inline-block px-2 py-0.5 text-[10px] font-bold rounded-md border bg-slate-100 text-slate-500 border-slate-200">Inactivo</span>`;
+
+                const actionButton = isActive
+                    ? `<button onclick="toggleMaintTypeStatus('${type.id}')" class="text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 rounded-lg border border-amber-200 transition-all font-semibold w-28"><i class="fa-solid fa-folder-minus mr-1"></i> Inactivar</button>`
+                    : `<button onclick="toggleMaintTypeStatus('${type.id}')" class="text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg border border-emerald-200 transition-all font-semibold w-28"><i class="fa-solid fa-folder-plus mr-1"></i> Activar</button>`;
+
+                tr.innerHTML = `
+                    <td class="py-3 px-6 font-semibold text-slate-900">${type.name}</td>
+                    <td class="py-3 px-6 text-slate-500 font-medium max-w-xs truncate" title="${type.description}">${type.description}</td>
+                    <td class="py-3 px-6 text-center">${statusBadge}</td>
+                    <td class="py-3 px-6 text-center">${actionButton}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function handleMaintTypeSubmit(event) {
+            event.preventDefault();
+            const nameInput = document.getElementById('mtype-name');
+            const descriptionInput = document.getElementById('mtype-description');
+
+            const newType = {
+                id: crypto.randomUUID(),
+                name: nameInput.value.trim(),
+                description: descriptionInput.value.trim(),
+                status: "Activo"
+            };
+
+            if (isLocalOnly) {
+                maintenanceTypes.push(newType);
+                localStorage.setItem('pygsas_maint_types', JSON.stringify(maintenanceTypes));
+                postMaintTypeActions(nameInput, descriptionInput);
+            } else {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'maint_types', newType.id), newType);
+                    postMaintTypeActions(nameInput, descriptionInput);
+                } catch(e) {
+                    console.error(e);
+                }
+            }
+        }
+
+        function postMaintTypeActions(nameInput, descriptionInput) {
+            nameInput.value = '';
+            descriptionInput.value = '';
+            renderMaintTypeTable();
+            populateMaintTypeDropdown();
+            showToast('¡Tipo de mantenimiento agregado!');
+        }
+
+        async function toggleMaintTypeStatus(id) {
+            const index = maintenanceTypes.findIndex(t => t.id === id);
+            if (index !== -1) {
+                const newStatus = maintenanceTypes[index].status === "Activo" ? "Inactivo" : "Activo";
+                if (isLocalOnly) {
+                    maintenanceTypes[index].status = newStatus;
+                    localStorage.setItem('pygsas_maint_types', JSON.stringify(maintenanceTypes));
+                    renderMaintTypeTable();
+                    populateMaintTypeDropdown();
+                    showToast(`Estado cambiado a: ${newStatus}`);
+                } else {
+                    try {
+                        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'maint_types', id);
+                        await updateDoc(docRef, { status: newStatus });
+                        showToast(`Estado sincronizado en nube.`);
+                    } catch(e) {
+                        console.error(e);
+                    }
+                }
+            }
+        }
+
+        // Cargador de Datos Demo
+        function loadDemoData() {
+            const demo = [
+                {
+                    id: crypto.randomUUID(),
+                    consecutive: `OT-${currentYear}-0003`,
+                    date: "25/06/2026 08:30",
+                    area: "Logística - Materias Primas",
+                    reporter: "Andres Rodriguez",
+                    type: "Correctivo",
+                    criticality: "Alta",
+                    asset: "Báscula de Piso Principal - Bahía 2",
+                    description: "Falla de calibración física. Presenta fluctuación de +/- 1.5 Kilogramos en el pesaje de materia prima entrante para coproducción.",
+                    technician: "Carlos Pérez (Mecánico)",
+                    status: "En Proceso",
+                    closingDate: "",
+                    observation: "",
+                    timestamp: Date.now()
+                },
+                {
+                    id: crypto.randomUUID(),
+                    consecutive: `OT-${currentYear}-0002`,
+                    date: "24/06/2026 14:15",
+                    area: "Logística - Material de Empaque",
+                    reporter: "Diana Marcela Soler",
+                    type: "Locativo",
+                    criticality: "Media",
+                    asset: "Estantería Rack Sección D3",
+                    description: "Se requiere nivelación y ajuste de pasadores de seguridad en el nivel 3 para almacenamiento seguro de millares de etiquetas.",
+                    technician: "",
+                    status: "Pendiente",
+                    closingDate: "",
+                    observation: "",
+                    timestamp: Date.now() - 60000
+                },
+                {
+                    id: crypto.randomUUID(),
+                    consecutive: `OT-${currentYear}-0001`,
+                    date: "22/06/2026 11:00",
+                    area: "Logística - Producto Terminado",
+                    reporter: "German Ortiz",
+                    type: "Correctivo",
+                    criticality: "Alta",
+                    asset: "Montacargas Yale Eléctrico #4",
+                    description: "Presenta pérdida de fuerza hidráulica en el mástil al levantar estibas completas de producto terminado con pesos superiores a 800 kg.",
+                    technician: "Mantenimiento Externo",
+                    status: "Completado",
+                    closingDate: "23/06/2026 16:45",
+                    observation: "Se realizó cambio de empaques en pistón hidráulico central y purgado de aceite. Prueba de carga aprobada.",
+                    timestamp: Date.now() - 120000
+                }
+            ];
+
+            if (isLocalOnly) {
+                orders = demo;
+                localStorage.setItem('pygsas_maint_orders', JSON.stringify(orders));
+                updateConsecutive();
+                updateMetrics();
+                renderTable();
+                showToast('¡Datos demo operativos cargados correctamente!');
+            } else {
+                demo.forEach(async (order) => {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', order.id), order);
+                });
+                showToast('¡Datos demo cargados en nube!');
+            }
+        }
+
+        // Exportar a Excel (CSV)
+        function exportToCSV() {
+            if (orders.length === 0) {
+                showToast("No hay registros en la base de datos para exportar.");
+                return;
+            }
+
+            let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
+            csvContent += "Consecutivo,Fecha Apertura,Criticidad,Area Solicitante,Reportado Por,Tipo,Activo,Descripcion,Tecnico Asignado,Fecha Cierre,Estado,Observaciones\n";
+
+            orders.forEach(o => {
+                const row = [
+                    o.consecutive,
+                    o.date,
+                    o.criticality,
+                    `"${o.area}"`,
+                    `"${o.reporter}"`,
+                    o.type,
+                    `"${o.asset}"`,
+                    `"${o.description.replace(/"/g, '""')}"`,
+                    `"${o.technician || 'Por asignar'}"`,
+                    o.closingDate || "N/A",
+                    o.status,
+                    `"${(o.observation || '').replace(/"/g, '""')}"`
+                ].join(",");
+                csvContent += row + "\n";
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `PYGSAS_Ordenes_Mantenimiento_${currentYear}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("Archivo CSV exportado exitosamente.");
+        }
+
+        // Preparación e Impresión del Formato Oficial
+        function printOrder(id) {
+            const order = orders.find(o => o.id === id);
+            if (!order) return;
+
+            // Rellenar Campos en la Sección de Impresión
+            document.getElementById('print-consecutive').innerText = order.consecutive;
+            document.getElementById('print-date').innerText = order.date;
+            document.getElementById('print-area').innerText = order.area;
+            document.getElementById('print-reporter').innerText = order.reporter;
+            document.getElementById('print-maint-type').innerText = order.type;
+            document.getElementById('print-criticality').innerText = order.criticality;
+            document.getElementById('print-asset').innerText = order.asset;
+            document.getElementById('print-description').innerText = order.description;
+            document.getElementById('print-tech-assigned').innerText = order.technician || "POR ASIGNAR";
+            document.getElementById('print-observation').innerText = order.observation || "Ninguna observación registrada hasta el momento.";
+            
+            // Renderizar Barcode en Impresión
+            document.getElementById('print-barcode').innerHTML = generateBarcodeSVG(order.consecutive);
+            document.getElementById('print-barcode-num').innerText = order.consecutive.replace(/-/g, "");
+
+            // Invocar Impresión del Navegador
+            window.print();
+        }
+
+        // --- ENLACE DE FUNCIONES GLOBALES ---
+        window.switchTab = switchTab;
+        window.handleFormSubmit = handleFormSubmit;
+        window.updateTechnician = updateTechnician;
+        window.updateStatus = updateStatus;
+        window.updateObservation = updateObservation;
+        window.filterOrders = filterOrders;
+        window.loadDemoData = loadDemoData;
+        window.exportToCSV = exportToCSV;
+        window.printOrder = printOrder;
+        window.handleTechSubmit = handleTechSubmit;
+        window.toggleTechStatus = toggleTechStatus;
+        window.handleMaintTypeSubmit = handleMaintTypeSubmit;
+        window.toggleMaintTypeStatus = toggleMaintTypeStatus;
+
+        // Inicializar Capa de Datos Híbrida
+        initDataLayer();
+    </script>
+
+    <!-- ACCIONES SCRIPT (Manipulación DOM / Vistas generales no-módulo) -->
+    <script>
+        function openDatabaseConfigModal() {
+            const savedConfig = localStorage.getItem('pygsas_custom_firebase_config');
+            if (savedConfig) {
+                document.getElementById('db-config-json').value = savedConfig;
+            }
+            document.getElementById('modal-db-config').classList.remove('hidden');
+        }
+
+        function closeDatabaseConfigModal() {
+            document.getElementById('modal-db-config').classList.add('hidden');
+        }
+
+        function saveCustomDbConfig() {
+            let jsonText = document.getElementById('db-config-json').value.trim();
+            if (!jsonText) {
+                alert("Por favor ingresa un JSON de configuración válido.");
+                return;
+            }
+
+            // LIMPIADOR INTELIGENTE: Si pegaron código JS completo con variables y comentarios
+            if (jsonText.includes("const firebaseConfig =") || jsonText.includes("var firebaseConfig =") || jsonText.includes("let firebaseConfig =")) {
+                const match = jsonText.match(/(?:const|let|var)\s+firebaseConfig\s*=\s*({[\s\S]*?});?/);
+                if (match && match[1]) {
+                    jsonText = match[1];
+                }
+            }
+
+            // Remover comentarios de JavaScript para que el parseo sea exitoso
+            jsonText = jsonText.replace(/\/\*[\s\S]*?\*\/|([^\\:]|^)\/\/.*$/gm, '$1');
+
+            try {
+                // Usamos un evaluador tolerante para que no falle si las llaves no tienen comillas dobles (estilo JS)
+                const parsedObj = new Function(`return ${jsonText}`)();
+                
+                if (parsedObj && typeof parsedObj === 'object' && parsedObj.apiKey) {
+                    const cleanJson = JSON.stringify(parsedObj, null, 2);
+                    localStorage.setItem('pygsas_custom_firebase_config', cleanJson);
+                    alert("¡Configuración de Base de Datos guardada exitosamente!\n\nSe recargará la aplicación para conectarse en tiempo real con la nube.");
+                    window.location.reload();
+                } else {
+                    alert("El formato ingresado no parece ser un objeto de configuración de Firebase válido (falta el campo apiKey).");
+                }
+            } catch(e) {
+                alert("Error al procesar la configuración: " + e.message + "\n\nAsegúrate de copiar el objeto de configuración tal como viene en tu consola de Firebase.");
+            }
+        }
+
+        function resetToLocalOnly() {
+            localStorage.removeItem('pygsas_custom_firebase_config');
+            alert("Sincronización en la nube desactivada. Volviendo a almacenamiento local. Recargando...");
+            window.location.reload();
+        }
+    </script>
+</body>
+</html>
